@@ -1,0 +1,9 @@
+# Rune evaluation
+
+Upstream: https://github.com/anomalyco/rune/tree/c3a8473772204814c96a0ed9a42609b9a5828e39 (MIT). Rune is a pre-release framework; the git dependency and all nine required Cargo patches are pinned together. No fork is needed. See upstream THIRD_PARTY_NOTICES.md for bundled assets. Existing Devicon artwork retains its attribution in assets/icons/devicon.
+
+This isolated Cargo workspace leaves the Iced release unchanged. It uses Rune's GPU runtime, keyed spring motion and native code editor, shared Websmith format registry and local project services. It is deliberately a prototype: Save copy never overwrites existing files; no persistent recent projects, dirty-exit protection, visual HTML editor, or browser preview yet. Native file dialogs use rfd on the Windows UI thread for this prototype; migrate to Rune's queued file dialogs and background I/O before replacing the stable application. All existing file formats are available; only five have branded glyphs here. No framework runtime execution is added.
+
+Run `cargo run --manifest-path experimental/rune/Cargo.toml` with Rust 1.99.1. Headless captures use `-- --snap screenshot.png --scene editor`. CI runs formatting, compile, Clippy, tests, release and screenshot capture. A UI click test exercises actual Rune routing. Do not merge until checks pass and the migration scope is reviewed.
+
+Next gates: measured cold start, idle memory, typing/frame latency on comparable hardware; native dialogs and safe saving, project persistence, shortcuts and accessible menus; split panes and source-preserving WebView2 integration. Rune Kit also supplies virtualized file trees, tables, diff views, menus, tabs, and syntax highlighting, but they need Websmith integration. The browser renderer remains separate; Rune is not an HTML browser. No performance superiority or Phenix implementation claim is established by this experiment.

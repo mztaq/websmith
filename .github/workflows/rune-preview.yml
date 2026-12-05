@@ -1,0 +1,56 @@
+name: Rune migration preview
+on:
+  push:
+    branches: ["experiment/rune-native"]
+  pull_request:
+    paths: ["experimental/rune/**", ".github/workflows/rune-preview.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: experimental/rune
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: experimental/rune
+      - run: cargo fmt -- --check
+      - run: cargo check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+      - name: Render actual Rune screenshots
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "target/release/websmith-rune.exe"
+          foreach ($scene in @("home", "editor", "formats")) {
+            $arguments = @("--snap", "websmith-$scene.png")
+            if ($scene -ne "home") { $arguments += @("--scene", $scene) }
+            $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -Wait
+            if ($process.ExitCode -ne 0 -or !(Test-Path "websmith-$scene.png")) {
+              throw "Rune render failed: $scene"
+            }
+            $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $PWD "websmith-$scene.png")))
+            for ($i = 0; $i -lt $encoded.Length; $i += 4096) {
+              Write-Output ("RUNE_PNG_" + $scene.ToUpper() + ":" + $encoded.Substring($i, [Math]::Min(4096, $encoded.Length - $i)))
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Websmith-Rune-Preview
+          path: experimental/rune/target/release/websmith-rune.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Websmith-Rune-Screenshots
+          path: experimental/rune/websmith-*.png
